@@ -282,3 +282,135 @@ test("an expired pending write cannot suppress later events or clear a newer wri
   expect(await third).toBe(false);
   expect(award).toHaveBeenCalledTimes(2);
 });
+
+test("an event at the persisted cooldown boundary retries an in-flight denial", async () => {
+  const { service, award, setTime } = earningFixture();
+  let finish!: (value: boolean) => void;
+  award.mockImplementationOnce(
+    () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  setTime(59_999);
+  const first = service.award("guild", "user");
+  await vi.waitFor(() => expect(award).toHaveBeenCalledOnce());
+  setTime(60_000);
+  const second = service.award("guild", "user");
+  await Promise.resolve();
+  finish(false);
+
+  await expect(first).resolves.toBe(false);
+  await expect(second).resolves.toBe(true);
+  expect(award).toHaveBeenCalledTimes(2);
+});
+
+test("an overlapping denied burst shares a single settings reload and retry", async () => {
+  const { service, award } = earningFixture();
+  award.mockResolvedValue(false);
+  const results = await Promise.all(
+    Array.from({ length: 1_000 }, () => service.award("guild", "user")),
+  );
+  expect(results.every((result) => !result)).toBe(true);
+  expect(award).toHaveBeenCalledTimes(2);
+  expect(mocks.config).toHaveBeenCalledTimes(1_001);
+});
+
+test.each([
+  { xpEnabled: false },
+  { xpMethods: "reactions" },
+  { xpMessageAmount: 25 },
+  { xpCooldownSeconds: 30 },
+])("an overlapping award does not retry after settings change to %o", async (change) => {
+  const { service, award, settings } = earningFixture();
+  let finish!: (value: boolean) => void;
+  award.mockImplementationOnce(
+    () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const first = service.award("guild", "user");
+  await vi.waitFor(() => expect(award).toHaveBeenCalledOnce());
+  const second = service.award("guild", "user");
+  await Promise.resolve();
+  Object.assign(settings, change);
+  finish(false);
+
+  await expect(first).resolves.toBe(false);
+  await expect(second).resolves.toBe(false);
+  expect(award).toHaveBeenCalledOnce();
+});
+
+test("overlapping unverified events share one XP settings read per guild", async () => {
+  const { award, settings } = earningFixture();
+  const findByGuildId = vi
+    .fn<(guildId: string) => Promise<GuildConfig>>()
+    .mockResolvedValue(settings);
+  const service = new XpService(
+    { award, sharingConfigurations: vi.fn(), totals: vi.fn() },
+    { getOrCreate: mocks.config, findByGuildId },
+  );
+  const verify = vi.fn().mockResolvedValue(false);
+  const results = await Promise.all(
+    ["guild", "other"].flatMap((guildId) =>
+      Array.from({ length: 10 }, (_, user) =>
+        service.awardEvent(guildId, String(user), "messages", verify),
+      ),
+    ),
+  );
+
+  expect(results.every((result) => !result)).toBe(true);
+  expect(findByGuildId.mock.calls).toEqual([["guild"], ["other"]]);
+  expect(award).not.toHaveBeenCalled();
+  await service.awardEvent("guild", "user", "messages", verify);
+  expect(findByGuildId).toHaveBeenCalledTimes(3);
+});
+
+test("event XP checks eligibility before ownership without creating settings", async () => {
+  const { award, settings } = earningFixture();
+  const findByGuildId = vi.fn<() => Promise<GuildConfig | null>>().mockResolvedValue(null);
+  const service = new XpService(
+    { award, sharingConfigurations: vi.fn(), totals: vi.fn() },
+    { getOrCreate: mocks.config, findByGuildId },
+  );
+  const verify = vi.fn().mockResolvedValue(false);
+
+  await expect(service.awardEvent("guild", "user", "messages", verify)).resolves.toBe(false);
+  findByGuildId.mockResolvedValue({ ...settings, xpEnabled: false });
+  await expect(service.awardEvent("guild", "user", "messages", verify)).resolves.toBe(false);
+  findByGuildId.mockResolvedValue({ ...settings, xpMethods: "reactions" });
+  await expect(service.awardEvent("guild", "user", "messages", verify)).resolves.toBe(false);
+  expect(verify).not.toHaveBeenCalled();
+
+  findByGuildId.mockResolvedValue(settings);
+  await expect(service.awardEvent("guild", "user", "messages", verify)).resolves.toBe(false);
+  expect(verify).toHaveBeenCalledOnce();
+  expect(award).not.toHaveBeenCalled();
+  verify.mockResolvedValue(true);
+  await expect(service.awardEvent("guild", "user", "messages", verify)).resolves.toBe(true);
+  expect(award).toHaveBeenCalledOnce();
+  expect(mocks.config).not.toHaveBeenCalled();
+});
+
+test("event XP reloads eligible settings after ownership verification", async () => {
+  const { award, settings } = earningFixture();
+  const service = new XpService(
+    { award, sharingConfigurations: vi.fn(), totals: vi.fn() },
+    { getOrCreate: mocks.config, findByGuildId: async () => ({ ...settings }) },
+  );
+  let finish!: (verified: boolean) => void;
+  const verify = vi.fn(
+    () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const result = service.awardEvent("guild", "user", "messages", verify);
+  await vi.waitFor(() => expect(verify).toHaveBeenCalledOnce());
+  settings.xpEnabled = false;
+  finish(true);
+
+  await expect(result).resolves.toBe(false);
+  expect(award).not.toHaveBeenCalled();
+});
