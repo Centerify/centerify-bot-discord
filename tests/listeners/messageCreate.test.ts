@@ -12,7 +12,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/modules/guilds/discord/ownership.js", () => ({
   guildOwnershipService: { isVerified: mocks.verified },
 }));
-vi.mock("../../src/modules/xp/discord/services.js", () => ({ xpService: { award: mocks.award } }));
+vi.mock("../../src/modules/xp/discord/services.js", () => ({
+  xpService: {
+    async awardEvent(
+      guildId: string,
+      userId: string,
+      method: string,
+      verify: () => Promise<boolean>,
+    ) {
+      if (await verify()) return mocks.award(guildId, userId, method);
+    },
+  },
+}));
 vi.mock("../../src/modules/custom-commands/discord/legacyRunner.js", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../../src/modules/custom-commands/discord/legacyRunner.js")
@@ -39,7 +50,7 @@ beforeEach(() => {
 
 test("verified guild messages award XP and run custom commands", async () => {
   await dispatchDiscordEvent(currentApplication(), "messageCreate", message as unknown as Message);
-  expect(mocks.award).toHaveBeenCalledWith("guild-a", "member-a");
+  expect(mocks.award).toHaveBeenCalledWith("guild-a", "member-a", "messages");
   expect(mocks.custom).toHaveBeenCalledWith(message);
 });
 
@@ -71,7 +82,7 @@ test.each(["hello", "", undefined])(
       content,
     } as unknown as Message);
     expect(mocks.verified).toHaveBeenCalledOnce();
-    expect(mocks.award).toHaveBeenCalledWith("guild-a", "member-a");
+    expect(mocks.award).toHaveBeenCalledWith("guild-a", "member-a", "messages");
     expect(mocks.custom).not.toHaveBeenCalled();
   },
 );

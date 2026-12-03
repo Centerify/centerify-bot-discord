@@ -1,6 +1,7 @@
 import { replyToCommand, deferCommandReply } from "../../../../adapters/discord/interactions.js";
 import { trackCollector } from "../../../../adapters/discord/resources.js";
 import { requireVerifiedOwnership } from "../../../guilds/discord/index.js";
+import { commandRoleDenial } from "../../../guilds/index.js";
 import { Command } from "@sapphire/framework";
 import {
   ActionRowBuilder,
@@ -114,25 +115,41 @@ export class ReportCommand extends Command {
           return;
         }
         try {
+          await buttonInteraction.deferUpdate();
           if (!(await requireVerifiedOwnership(buttonInteraction))) return;
-          if (
-            !hasModeratorPermission(buttonInteraction.member, PermissionFlagsBits.ModerateMembers)
-          ) {
-            await buttonInteraction.reply({
+          const reviewer = await buttonInteraction.guild.members.fetch({
+            user: buttonInteraction.user.id,
+            force: true,
+          });
+          if (!hasModeratorPermission(reviewer, PermissionFlagsBits.ModerateMembers)) {
+            await buttonInteraction.followUp({
               content: "Only moderators can review reports.",
               flags: MessageFlags.Ephemeral,
             });
             return;
           }
+          const config = await guildConfigService.getOrCreate(buttonInteraction.guildId);
+          const denial = commandRoleDenial(
+            config.commandRoleAccess,
+            "report",
+            new Set(reviewer.roles.cache.keys()),
+          );
+          if (denial) {
+            await buttonInteraction.followUp({
+              content: denial,
+              flags: MessageFlags.Ephemeral,
+              allowedMentions: { parse: [] },
+            });
+            return;
+          }
           const action = buttonInteraction.customId.split(":").at(3);
           if (action === "history") {
-            await buttonInteraction.deferReply({ flags: MessageFlags.Ephemeral });
             const history = await moderationCaseService.recentForUser(
               interaction.guildId,
               user.id,
               5,
             );
-            await buttonInteraction.editReply({
+            await buttonInteraction.followUp({
               content:
                 history.length > 0
                   ? history
@@ -142,19 +159,19 @@ export class ReportCommand extends Command {
                       )
                       .join("\n")
                   : "No moderation history found.",
+              flags: MessageFlags.Ephemeral,
               allowedMentions: { parse: [] },
             });
             return;
           }
           if (action === "view") {
-            await buttonInteraction.reply({
+            await buttonInteraction.followUp({
               content: `Reported user: <@${user.id}> (\`${user.id}\`)`,
               flags: MessageFlags.Ephemeral,
             });
             return;
           }
           if (action === "accept" || action === "reject") {
-            await buttonInteraction.deferUpdate();
             const next = await reportService.updateStatus({
               guildId: interaction.guildId,
               reportNumber: report.reportNumber,

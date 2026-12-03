@@ -65,6 +65,7 @@ export type GuildConfigUpdate = Partial<{
 }>;
 
 export interface GuildConfigStore {
+  findByGuildId?(guildId: string): Promise<GuildConfig | null>;
   getOrCreate(guildId: string): Promise<GuildConfig>;
   update(guildId: string, data: GuildConfigUpdate): Promise<GuildConfig>;
   updateIfCurrent?(

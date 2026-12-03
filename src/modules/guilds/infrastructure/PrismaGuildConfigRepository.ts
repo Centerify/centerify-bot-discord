@@ -98,7 +98,7 @@ export class PrismaGuildConfigRepository implements GuildConfigStore {
     };
   }
 
-  private findByGuildId(guildId: string) {
+  public async findByGuildId(guildId: string) {
     return this.database.orm.public.GuildConfig.where({ guildId }).first();
   }
 
