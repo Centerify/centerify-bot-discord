@@ -6,7 +6,18 @@ const mocks = vi.hoisted(() => ({ verified: vi.fn(), award: vi.fn(), error: vi.f
 vi.mock("../../src/modules/guilds/discord/ownership.js", () => ({
   guildOwnershipService: { isVerified: mocks.verified },
 }));
-vi.mock("../../src/modules/xp/discord/services.js", () => ({ xpService: { award: mocks.award } }));
+vi.mock("../../src/modules/xp/discord/services.js", () => ({
+  xpService: {
+    async awardEvent(
+      guildId: string,
+      userId: string,
+      method: string,
+      verify: () => Promise<boolean>,
+    ) {
+      if (await verify()) return mocks.award(guildId, userId, method);
+    },
+  },
+}));
 vi.mock("../../src/adapters/logging/runtime.js", () => ({ logger: { error: mocks.error } }));
 import { dispatchDiscordEvent } from "../../src/adapters/discord/modules.js";
 

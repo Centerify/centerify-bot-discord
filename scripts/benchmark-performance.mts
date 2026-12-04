@@ -87,6 +87,54 @@ console.log(
     speedup: median(previous) / median(current),
   }),
 );
+
+async function disabledMessageRun(checkEligibilityFirst: boolean) {
+  const config = { xpEnabled: false } as GuildConfig;
+  let settingsReads = 0;
+  let ownershipChecks = 0;
+  let writes = 0;
+  const readSettings = async () => {
+    settingsReads++;
+    return config;
+  };
+  const verifyOwnership = async () => {
+    ownershipChecks++;
+    await delay(1);
+    return true;
+  };
+  const service = new XpService(
+    {
+      async award() {
+        writes++;
+        return true;
+      },
+      async sharingConfigurations() {
+        return [];
+      },
+      async totals() {
+        return [];
+      },
+    },
+    { getOrCreate: readSettings, findByGuildId: readSettings },
+  );
+  const started = performance.now();
+  for (let i = 0; i < 1_000; i++) {
+    if (checkEligibilityFirst) {
+      await service.awardEvent("guild", "member", "messages", verifyOwnership);
+    } else if (await verifyOwnership()) {
+      await service.award("guild", "member");
+    }
+  }
+  return { ms: performance.now() - started, ownershipChecks, settingsReads, writes };
+}
+
+console.log(
+  JSON.stringify({
+    benchmark: "1,000 sequential messages with XP disabled, simulated 1ms ownership check",
+    before: await disabledMessageRun(false),
+    after: await disabledMessageRun(true),
+  }),
+);
 console.log(
   JSON.stringify({
     benchmark: "1,000 messages within one cooldown, simulated 1ms award write",
