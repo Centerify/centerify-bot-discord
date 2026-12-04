@@ -36,18 +36,10 @@ Explain the problem, resulting behavior, and validation performed. Include
 screenshots for visible Discord interaction changes when useful. Call out
 migrations, configuration changes, and operational limits. Keep generated
 artifacts consistent with their sources, and do not include credentials, local
-plugin state, build output, or unrelated formatting changes.
+local state, build output, or unrelated formatting changes.
 
 ## Bug reports
 
 Include the Git commit, Node/Docker versions, enabled modules, expected and actual
 behavior, and minimal reproduction steps. Redact tokens, connection strings,
 member data, and private transcripts. Use [SECURITY.md](SECURITY.md) for vulnerabilities.
-
-# Dashboard changes
-
-Install both lockfiles (`npm ci` and `npm ci --prefix dashboard`). For dashboard work,
-also run `npm run dashboard:typecheck`, `npm run dashboard:build`, and
-`node scripts/test-dashboard.mjs` against an explicitly enabled local demo. Keep
-plugins opt-in; never add seeded production activations or installation side effects.
-See [dashboard architecture and validation](docs/dashboard.md).

@@ -11,8 +11,7 @@ it does not provide high availability or coordinate multiple bot replicas.
 - Docker Engine or Docker Desktop with Compose 2.20 or newer.
 - Outbound HTTPS/WebSocket connectivity to Discord, DNS, and image registries.
 - A starting resource budget of about 3 GiB RAM for the runtime services, plus
-  build capacity. Tune limits using observed workload; transcript and plugin data
-  also need disk space.
+  build capacity. Tune limits using observed workload; transcripts also need disk space.
 - A Discord application with the intents and permissions in the
   [quick start](../README.md#discord-setup).
 
@@ -62,7 +61,6 @@ privileged administrative capability.
 | `postgres` | PostgreSQL 17 with a persistent `postgres_data` volume; no host port  |
 | `migrate`  | One-shot Prisma migration image with the locked development toolchain |
 | `bot`      | Non-root application image with runtime dependencies only             |
-| `plugins`  | Optional `tools` profile for offline native plugin administration     |
 
 The database initialization script creates a `centerify` login without superuser,
 role-creation, or database-creation privileges. It owns the application database
@@ -76,15 +74,11 @@ Compose waits for database health, then successful migration completion before
 starting the bot. A failed migration blocks startup. The application itself never
 applies migrations. `migrate` exiting with status 0 is expected.
 
-`plugin_state` stores the registry and plugin data; `plugin_packages` stores
-installed code. The bot sees installed packages read-only. Named volumes survive
-`docker compose down`. **`down --volumes` deletes stored data** and is appropriate
-only for disposable environments or a deliberate teardown after verified backups.
-Keep the Compose project name stable: changing the directory/project name can
-select different volumes and appear to lose data.
+Named volumes survive `docker compose down`. Keep the Compose project name
+stable: changing the directory/project name can select different volumes and
+appear to lose data.
 
-The runtime filesystem is read-only apart from plugin state and a bounded `/tmp`
-tmpfs. Runtime and migration processes run as `node`; capabilities are dropped,
+The runtime filesystem is read-only apart from a bounded `/tmp` tmpfs. Runtime and migration processes run as `node`; capabilities are dropped,
 privilege escalation is disabled, and an init process forwards signals. The bot
 has a 30-second stop grace period for its fixed 10-second cleanup deadline.
 JSON logs rotate at 10 MiB with three files per container. Configure a host log
@@ -118,12 +112,34 @@ before restarting; Discord reconnects may recover without intervention.
 
 ## Upgrades and rollback
 
-1. Read the release diff and migrations. Back up the database, both plugin volumes,
-   configuration, and the deployed Git commit/image tag.
-2. Check out the reviewed release and set `CENTERIFY_IMAGE_TAG` to its commit or
-   release identifier. Build before interrupting the running bot.
-3. Stop the bot so only one process can execute commands while the schema changes.
-4. Review the migration path, apply it, and recreate the bot.
+1. Read the release diff and migrations. Back up the database, configuration,
+   and the deployed Git commit/image tag.
+2. If the dashboard was deployed, stop and remove its container before checking
+   out the new release, while the old Compose files still exist. Use the same
+   project name and environment file as the existing deployment:
+
+   ```sh
+   docker compose --env-file .env.compose -f compose.yaml -f compose.dashboard.yaml stop dashboard
+   docker compose --env-file .env.compose -f compose.yaml -f compose.dashboard.yaml rm -f dashboard
+   ```
+
+   Include the original `-p` option in every Compose command in this procedure
+   if the deployment used one. These commands target only the dashboard container
+   and preserve volumes. Otherwise, the old dashboard container may remain
+   running as an orphan after the upgrade.
+
+3. Check out the reviewed release and set `CENTERIFY_IMAGE_TAG` to its commit or
+   release identifier. In the deployed `centerify.config.json`, remove the obsolete
+   top-level `plugins` object, `modules.dashboard`, `modules.plugins`, and
+   `commands.bticket` entries if present. Remove any other module or command
+   overrides provided by removed packages. If `CENTERIFY_MODULES` is set, remove
+   retired IDs from that environment variable too: it overrides JSON module
+   settings. To run published workflows, set `workflows` to enabled in the
+   effective module configuration before restarting. See
+   [workflow configuration](configuration.md#feature-selection-and-customization).
+4. Build before interrupting the running bot. Stop the bot so only one process can
+   execute commands while the schema changes.
+5. Review the migration path, apply it, and recreate the bot.
 
 ```sh
 docker compose --env-file .env.compose build --pull bot migrate
@@ -147,26 +163,24 @@ cutover. Stop the old bot before starting the restored instance with the same to
 
 ## Backup
 
-The following POSIX-shell example pauses writes for a consistent database/plugin
+The following POSIX-shell example pauses writes for a consistent database
 backup. Use a fresh backup directory per snapshot; keep encrypted copies off-host
 and apply a retention policy. On PowerShell, create the directories with
 `New-Item -ItemType Directory` and run the same Compose commands individually.
 Do not redirect a binary `pg_dump` stream through Windows PowerShell.
 
 ```sh
-mkdir -p backups/plugin-state backups/plugin-packages
+mkdir -p backups
 docker compose --env-file .env.compose stop bot
 docker compose --env-file .env.compose exec -T postgres pg_dump -U postgres -d centerify -Fc -f /tmp/centerify.dump
 docker compose --env-file .env.compose cp postgres:/tmp/centerify.dump backups/centerify.dump
-docker compose --env-file .env.compose cp bot:/app/.centerify/. backups/plugin-state/
-docker compose --env-file .env.compose cp bot:/app/plugins/installed/. backups/plugin-packages/
 docker compose --env-file .env.compose start bot
 ```
 
 Copy `centerify.config.json`, the deployment revision, and image tags alongside
 these files. Back up credentials separately in a secret store. Verify the dump
 with `pg_restore --list` and regularly perform the restoration drill below.
-A database dump alone does not include plugin data or Discord channel history.
+A database dump does not include Discord channel history.
 
 ## Restoration drill
 
@@ -178,39 +192,14 @@ It does not start a second bot or connect to Discord during restoration.
 docker compose --env-file .env.compose -p centerify-restore up --detach --wait postgres
 docker compose --env-file .env.compose -p centerify-restore cp backups/centerify.dump postgres:/tmp/centerify.dump
 docker compose --env-file .env.compose -p centerify-restore exec -T postgres pg_restore -U centerify -d centerify --clean --if-exists --no-owner --exit-on-error /tmp/centerify.dump
-docker compose --env-file .env.compose -p centerify-restore build bot plugins
-docker compose --env-file .env.compose -p centerify-restore run --rm --no-deps --volume "$PWD/backups:/restore:ro" --entrypoint sh plugins -c 'cp -R /restore/plugin-state/. /app/.centerify/ && cp -R /restore/plugin-packages/. /app/plugins/installed/'
-docker compose --env-file .env.compose -p centerify-restore run --rm --no-deps plugins verify better-ticket
+
 ```
 
-The last command applies when Better Ticket was installed; otherwise inspect
-`plugins installed` and verify the packages in your backup. Check database counts
-and expected settings before cutover. Restore the configuration file too. Stop
+Check database counts and expected settings before cutover. Restore the configuration file too. Stop
 the original bot, then start only the restored bot with `up --detach --no-deps bot`
 and confirm health. Preserve the original volumes until recovery is verified.
 If testing an upgrade, run the target release's reviewed migration job against
 the restored database before starting that newer bot.
-
-## Plugin administration
-
-The optional tools image builds a native Go installer and includes the packaged
-Better Ticket module. No Go compiler or development dependencies enter the bot
-image. Installed code and state use the same named volumes as the bot.
-
-```sh
-docker compose --env-file .env.compose build plugins
-docker compose --env-file .env.compose stop bot
-docker compose --env-file .env.compose run --rm --no-deps plugins install better-ticket
-docker compose --env-file .env.compose run --rm --no-deps plugins verify better-ticket
-docker compose --env-file .env.compose start bot
-```
-
-Use `plugins installed`, `plugins disable better-ticket`, or `plugins tui` in the
-same command pattern. For a vetted local package, mount its directory read-only
-into the tools container and pass `install --path /package`; see [plugins](plugins.md).
-Changing a package requires rebuilding the tools image and a new package version.
-Back up state before changes. The host installer's `.centerify` directory is
-separate from these Docker volumes and is not automatically imported.
 
 ## External PostgreSQL and standalone containers
 
@@ -223,7 +212,7 @@ URL to `localhost` inside a container. Migration tooling requires DDL rights;
 operators may provision a separate runtime role with narrower grants.
 
 For a standalone image, build `--target runtime`. Supply environment credentials,
-read-only configuration, persistent plugin state/packages, and the same hardening
+read-only configuration and the same hardening
 and stop settings shown in `compose.yaml`. Apply migrations from the matching
 `--target migration` image before starting. No inbound port is required for the
 Discord Gateway. The readiness probe is opt-in outside Compose.
@@ -232,9 +221,8 @@ Discord Gateway. The readiness probe is opt-in outside Compose.
 
 Build with Node.js 24 and the locked development toolchain. Validate configuration,
 review and apply `npx prisma db migrate`, then run `npm run build`. Copy `dist/`,
-`package.json`, `package-lock.json`, `centerify.config.json`, the schema, and
-`marketplace/catalog.json` to the runtime directory. Keep plugin state/packages
-in persistent directories. In that runtime directory:
+`package.json`, `package-lock.json`, `centerify.config.json`, and the schema
+to the runtime directory. In that runtime directory:
 
 ```sh
 npm ci --omit=dev --ignore-scripts
@@ -255,10 +243,9 @@ timeout greater than `SHUTDOWN_TIMEOUT_MS / 1000`. If readiness is enabled, copy
 | Bot never becomes healthy                | Check token, enabled intents, outbound connectivity, login timeout, and the migrated schema                 |
 | Password change is ignored               | Initialization variables do not alter existing database roles; rotate via SQL administration                |
 | Configured env file cannot be read       | Remove host-only `envFile` from the mounted JSON or explicitly mount that file                              |
-| Plugin is absent after a host install    | Use the Compose tools service; host registry files and named Docker volumes are separate                    |
 | Data appears empty after moving checkout | Check project name and existing volumes before initializing another stack                                   |
 
-CI builds runtime, migration, and plugin tools images and runs a disposable
+CI builds runtime and migration images and runs a disposable
 database/container smoke check. It does not log into Discord. Live verification
 still requires a configured application and a staging server. The read-only
 `npm run check:discord` checks connectivity and registration after an initial

@@ -27,19 +27,18 @@ The configuration checker validates locally and prints no credentials. It does
 not connect to Discord or PostgreSQL. Startup performs the same checks before
 loading their adapters. Database migrations still require a reachable database.
 
-| Variable                     | Default                                  | Meaning                                                        |
-| ---------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
-| `DISCORD_TOKEN`              | required                                 | Bot token from the Discord Developer Portal                    |
-| `DATABASE_URL`               | required                                 | `postgresql://user:password@host:5432/database`                |
-| `NODE_ENV`                   | `development`                            | `development`, `test` or `production`                          |
-| `LOG_LEVEL`                  | `info`                                   | `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent` |
-| `LOG_FORMAT`                 | `json` in production; `pretty` otherwise | Structured logs or readable development logs                   |
-| `SHUTDOWN_TIMEOUT_MS`        | `10000`                                  | Cleanup deadline; integer from 1000 through 120000             |
-| `CENTERIFY_MODULES`          | `{}`                                     | Module enablement and module-owned options as JSON             |
-| `CENTERIFY_HEALTH_PORT`      | disabled                                 | Optional readiness listener on loopback; integer 1–65535       |
-| `CENTERIFY_CONFIG`           | `centerify.config.json`                  | JSON configuration path relative to the working directory      |
-| `CENTERIFY_ENV_FILE`         | `.env` unless selected in JSON           | Explicit dotenv file path; must exist when selected            |
-| `CENTERIFY_PLUGIN_STATE_DIR` | `.centerify`                             | Persistent plugin registry and data directory                  |
+| Variable                | Default                                  | Meaning                                                        |
+| ----------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| `DISCORD_TOKEN`         | required                                 | Bot token from the Discord Developer Portal                    |
+| `DATABASE_URL`          | required                                 | `postgresql://user:password@host:5432/database`                |
+| `NODE_ENV`              | `development`                            | `development`, `test` or `production`                          |
+| `LOG_LEVEL`             | `info`                                   | `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent` |
+| `LOG_FORMAT`            | `json` in production; `pretty` otherwise | Structured logs or readable development logs                   |
+| `SHUTDOWN_TIMEOUT_MS`   | `10000`                                  | Cleanup deadline; integer from 1000 through 120000             |
+| `CENTERIFY_MODULES`     | `{}`                                     | Module enablement and module-owned options as JSON             |
+| `CENTERIFY_HEALTH_PORT` | disabled                                 | Optional readiness listener on loopback; integer 1–65535       |
+| `CENTERIFY_CONFIG`      | `centerify.config.json`                  | JSON configuration path relative to the working directory      |
+| `CENTERIFY_ENV_FILE`    | `.env` unless selected in JSON           | Explicit dotenv file path; must exist when selected            |
 
 `pretty` output requires development dependencies (`pino-pretty`). Use JSON with
 the production container or `npm ci --omit=dev`. Shell-provided values take
@@ -87,8 +86,7 @@ For example:
     "shutdownTimeoutMs": 10000,
     "commandRegistrationRetries": 2
   },
-  "logging": { "level": "info", "format": "json" },
-  "plugins": { "stateDirectory": ".centerify" }
+  "logging": { "level": "info", "format": "json" }
 }
 ```
 
@@ -101,7 +99,6 @@ For example:
 | `modules`      | Existing module enablement/options, exactly as described below; no second module registry.                                                                                                                                                                                                                                                                            |
 | `startup`      | `enabled` defaults to true; false exits before loading runtime adapters. Optional `loginTimeoutMs` bounds connection and identity setup; `shutdownTimeoutMs` sets the cleanup deadline (both 1000–120000). `commandRegistrationRetries` is 1–10, default 1. Optional `commandGuildIds` registers commands only in those Discord servers; omit it for global commands. |
 | `logging`      | Existing `level` and `format` values from the environment table above.                                                                                                                                                                                                                                                                                                |
-| `plugins`      | Optional `stateDirectory`. Use the same path with the native installer's `--state` option.                                                                                                                                                                                                                                                                            |
 
 Aliases register additional slash names for the same command implementation,
 subcommands, Discord permissions, ownership checks and role restrictions.
@@ -126,8 +123,7 @@ Alternatively set `envFile` in the JSON file, `CENTERIFY_ENV_FILE`, or
 directory. Environment-file selection is CLI, then `CENTERIFY_ENV_FILE`, then
 JSON `envFile`, then `.env`. An explicitly selected file must exist. Shell
 variables override dotenv values. CLI `--config` selects the JSON file ahead of
-`CENTERIFY_CONFIG`. `LOG_LEVEL`, `LOG_FORMAT`, `SHUTDOWN_TIMEOUT_MS`, and
-`CENTERIFY_PLUGIN_STATE_DIR` override their JSON counterparts. An explicitly set
+`CENTERIFY_CONFIG`. `LOG_LEVEL`, `LOG_FORMAT`, and `SHUTDOWN_TIMEOUT_MS` override their JSON counterparts. An explicitly set
 `CENTERIFY_MODULES` replaces the JSON `modules` section. Configure each setting
 in one place; the older environment overrides remain supported for deployments.
 The offline checker validates file structure, environment and logging; active
@@ -138,7 +134,7 @@ Compose mounts the JSON configuration read-only. Omit `envFile` in that file
 unless the selected file is also mounted inside the container. Prefer JSON for
 module selection in Compose: arbitrary host environment variables are not
 forwarded automatically. The stack fixes JSON logging, a 10-second shutdown
-deadline, the plugin-state path, and health port; use a reviewed Compose override
+deadline and health port; use a reviewed Compose override
 when changing those runtime controls. If increasing the shutdown deadline, also
 increase `stop_grace_period` so cleanup can finish.
 
@@ -163,12 +159,14 @@ CENTERIFY_MODULES={"custom-commands":{"enabled":true,"config":{"maxCommands":200
 ```
 
 Built-in module IDs are `guilds`, `moderation`, `xp`, `welcome`, `custom-commands`,
-`settings`, `management`, `tickets`, `plugins`, `information`, and the shared `runtime`. Unspecified modules remain
+`settings`, `management`, `tickets`, `workflows`, `information`, and the shared `runtime`. Unspecified built-in modules remain
 enabled. Keep required dependencies enabled; see [architecture](architecture.md)
 for the dependency table. Unknown IDs or invalid feature options fail startup.
-Installed plugins are selected by the native marketplace, not installed by
-`CENTERIFY_MODULES`. See [plugin management](plugins.md). `CENTERIFY_PLUGIN_STATE_DIR`
-sets a shared persistent plugin-state directory; the default is `.centerify`.
+Published workflows can continue to run through `/flow` and member-join events.
+Set `"workflows": { "enabled": true }` in `modules` to enable that runtime. It is
+off by default unless an existing `commands.flow` customization is present.
+Existing enabled workflows are read from PostgreSQL.
+
 The `custom-commands` module also accepts `config.prefix` (1–10 non-whitespace
 characters, default `!`). This one setting controls current and legacy message
 commands, `{command.prefix}` and argument usage hints. Custom command limits
@@ -222,10 +220,3 @@ Package selection follows suitability, maintenance and compatibility. Use native
 Node APIs for URL parsing, streams, filesystem operations and subprocesses.
 Dependency updates are proposed weekly by Dependabot. Review and test them before
 merging, especially major versions and database-toolchain changes.
-
-# Optional dashboard configuration
-
-The root dashboard launcher reuses the existing environment-file selection and
-precedence. OAuth/session/bridge settings are environment secrets, not browser or
-guild settings. Leave the bridge secret unset to keep the dashboard module disabled.
-See the [dashboard environment table](dashboard.md) and [deployment guide](dashboard-deployment.md).

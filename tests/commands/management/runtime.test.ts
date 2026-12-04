@@ -182,6 +182,34 @@ test("protects ticket topics from general channel edits", async () => {
   expect(f.channel.edit).not.toHaveBeenCalled();
 });
 
+test.each(["edit", "slowmode", "delete"])(
+  "protects legacy ticket history from /channel %s with Discord guidance",
+  async (sub) => {
+    const f = fixture(sub, { topic: "overwrite", seconds: 5, confirm: true });
+    f.channel.topic = "better-ticket:legacy-record";
+    await runChannel(f);
+    expect(f.channel.edit).not.toHaveBeenCalled();
+    expect(f.channel.delete).not.toHaveBeenCalled();
+    expect(f.channel.setRateLimitPerUser).not.toHaveBeenCalled();
+    expect(f.input.editReply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.stringContaining("Discord channel settings and permissions"),
+      }),
+    );
+    expect(f.input.editReply.mock.calls[0][0].content).not.toContain("/ticket");
+  },
+);
+
+test("built-in ticket guard directs management to /ticket", async () => {
+  const f = fixture("delete", { confirm: true });
+  f.channel.topic = "centerify-ticket:v1:record";
+  await runChannel(f);
+  expect(f.channel.delete).not.toHaveBeenCalled();
+  expect(f.input.editReply).toHaveBeenCalledWith(
+    expect.objectContaining({ content: expect.stringContaining("/ticket") }),
+  );
+});
+
 test("sets zero-second slowmode and preserves explicit false role settings", async () => {
   const f = fixture("slowmode", { seconds: 0 });
   await runChannel(f);

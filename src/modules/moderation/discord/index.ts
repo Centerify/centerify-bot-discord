@@ -23,6 +23,7 @@ export { UnbanCommand } from "./commands/unban.js";
 export { UnwarnCommand } from "./commands/unwarn.js";
 export { WarnCommand } from "./commands/warn.js";
 export { WarningsCommand } from "./commands/warnings.js";
+export { applyWarningRoleStyle, getOrCreateWarnRole } from "./warningRoleSettings.js";
 export * from "./services.js";
 export * from "./commandUtils.js";
 export * from "./permissionGuards.js";

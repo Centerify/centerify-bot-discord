@@ -47,7 +47,6 @@ Each module has an intentional `index.ts` business API. `discord/index.ts` is a 
 | `information`     | Bot/server information presentation and repository metadata      | `guilds`        |
 | `management`      | Discord server settings, channels and roles                      | `guilds`        |
 | `tickets`         | Private support channels, panels and participant access          | `guilds`        |
-| `plugins`         | Installed-package inventory and the plugin SDK                   | `guilds`        |
 
 Discord-enabled modules additionally depend on `runtime`. Reports remain part of moderation because they use moderation history and review permissions. The existing log-channel setting remains guild configuration; a separate logging feature was not invented. The persisted guild configuration shape remains compatible with the existing database.
 
@@ -127,12 +126,3 @@ installation check requiring a Discord token. Module composition can be verified
 without logging the bot in or publishing commands.
 
 See [Creating a module](creating-a-module.md) for a complete minimal example.
-
-# Web boundary
-
-The optional [dashboard](dashboard.md) is a separate Next.js process. Its authenticated
-backend calls a private, signed bridge in the existing gateway process, preserving
-the module/service container and current Discord permissions. Shared validation lives
-under `src/dashboard/`; persisted guild settings keep their original source of truth.
-No plugin is registered by default. See [dashboard security](dashboard-security.md)
-and [extension contracts](dashboard-plugins.md).

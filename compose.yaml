@@ -77,7 +77,6 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SHUTDOWN_TIMEOUT_MS: "10000"
       CENTERIFY_HEALTH_PORT: "3000"
-      CENTERIFY_PLUGIN_STATE_DIR: /app/.centerify
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,8 +88,6 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m,mode=1777
     volumes:
-      - plugin_state:/app/.centerify
-      - plugin_packages:/app/plugins/installed:ro
       - type: bind
         source: ./centerify.config.json
         target: /app/centerify.config.json
@@ -110,28 +107,8 @@ services:
     logging: *logging
     networks: [database, gateway]
 
-  # Optional offline administration; never runs as part of the default stack.
-  plugins:
-    profiles: [tools]
-    image: centerify-plugin-tools:${CENTERIFY_IMAGE_TAG:-local}
-    build:
-      context: .
-      target: plugin-tools
-    network_mode: none
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    volumes:
-      - plugin_state:/app/.centerify
-      - plugin_packages:/app/plugins/installed
-    mem_limit: 256m
-    pids_limit: 64
-    logging: *logging
-
 volumes:
   postgres_data:
-  plugin_state:
-  plugin_packages:
 
 networks:
   database:

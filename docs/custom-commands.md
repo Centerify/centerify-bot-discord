@@ -665,8 +665,8 @@ shares one variable session across messages, embed fields and controls: definiti
 are validated once per session, repeated templates reuse parsed tokens, and
 concurrent uses of a variable share its pending resolution. Sessions are discarded
 after rendering so values do not leak between users or executions. The CRUD
-service accepts repository and guild-reference-validation dependencies so a future
-dashboard can reuse the same validations and transactions.
+service uses injected repositories and guild-reference validation for shared
+validation and transactions.
 
 The contract adds `custom_command`, `custom_command_name` and
 `custom_command_restriction`. Responses use JSONB; names, aliases and restrictions

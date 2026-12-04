@@ -17,13 +17,6 @@ Operational and contributor guides for Centerify. Start with the
 - [Server settings](server-settings.md): owner verification, warnings, command access, and XP.
 - [Management and tickets](management.md): server, channel, role, and ticket commands.
 - [Custom commands](custom-commands.md): templates, sharing, permissions, and import/export.
-- [Plugins](plugins.md): installation, trust, packaging, and container operations.
-- [Better Ticket](../plugins/better-ticket/README.md): optional department-based support.
-- [Web dashboard](dashboard.md): setup, OAuth, demo mode and module-to-page mapping.
-- [Dashboard deployment](dashboard-deployment.md): optional Compose, proxying and recovery.
-- [Dashboard permissions and events](dashboard-security.md): authorization, audit and SSE.
-- [Command builder](dashboard-workflows.md): validated workflows, tests and runtime limits.
-- [Dashboard plugins](dashboard-plugins.md): explicit installation and extension contracts.
 
 ## Extend and contribute
 

@@ -1,6 +1,6 @@
 # Server management and support tickets
 
-[Documentation](README.md) · [Server settings](server-settings.md) · [Better Ticket](../plugins/better-ticket/README.md)
+[Documentation](README.md) · [Server settings](server-settings.md)
 
 The current server owner must run `/verify` before these commands work.
 Commands use the server's configured command role restrictions from `/settings`

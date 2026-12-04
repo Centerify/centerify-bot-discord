@@ -60,7 +60,6 @@ export function parseEnvironment(
     modules,
     logging: parseLoggingConfiguration(env, file.logging),
     customization: file,
-    pluginStateDirectory: env.CENTERIFY_PLUGIN_STATE_DIR ?? file.plugins.stateDirectory,
   };
 }
 
