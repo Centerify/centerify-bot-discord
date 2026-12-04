@@ -147,13 +147,13 @@ export class ChannelCommand extends Command {
       if (!channel || channel.isThread())
         throw new ManagementError("Choose an existing server channel.");
       requireChannelAccess(context, channel, [P.ViewChannel, P.ManageChannels]);
-      if (
-        "topic" in channel &&
-        (channel.topic?.startsWith("centerify-ticket:") ||
-          channel.topic?.startsWith("better-ticket:"))
-      )
+      if ("topic" in channel && channel.topic?.startsWith("centerify-ticket:"))
         throw new ManagementError(
           "Use /ticket to manage ticket channels and preserve their records.",
+        );
+      if ("topic" in channel && channel.topic?.startsWith("better-ticket:"))
+        throw new ManagementError(
+          "This is a legacy Better Ticket channel. Use Discord channel settings and permissions to manage access; preserve the channel and its topic to retain its history.",
         );
       if (sub === "delete") {
         if (interaction.options.getBoolean("confirm", true) !== true)

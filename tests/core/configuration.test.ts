@@ -43,7 +43,6 @@ test("file overrides reuse module and logging parsing; explicit environment sett
     modules: { xp: false },
     logging: { level: "warn", format: "json" },
     startup: { shutdownTimeoutMs: 20000 },
-    plugins: { stateDirectory: "state" },
   });
   const credentials = {
     DISCORD_TOKEN: "synthetic",
@@ -53,7 +52,6 @@ test("file overrides reuse module and logging parsing; explicit environment sett
     modules: { xp: { enabled: false } },
     logging: { level: "warn", format: "json" },
     shutdownTimeoutMs: 20000,
-    pluginStateDirectory: "state",
   });
   expect(
     parseEnvironment(
@@ -63,7 +61,6 @@ test("file overrides reuse module and logging parsing; explicit environment sett
         LOG_LEVEL: "error",
         LOG_FORMAT: "pretty",
         SHUTDOWN_TIMEOUT_MS: "30000",
-        CENTERIFY_PLUGIN_STATE_DIR: "other",
       },
       file,
     ),
@@ -71,7 +68,6 @@ test("file overrides reuse module and logging parsing; explicit environment sett
     modules: { xp: { enabled: true } },
     logging: { level: "error", format: "pretty" },
     shutdownTimeoutMs: 30000,
-    pluginStateDirectory: "other",
   });
 });
 
@@ -158,7 +154,7 @@ test("bot identity updates are applied only when different and presence uses Dis
   ).toEqual({ status: "idle", activities: [{ name: "your server", type: 3 }] });
 });
 
-test("plugin builder and raw registrations retain permissions and options when customized", () => {
+test("builder and raw registrations retain permissions and options when customized", () => {
   for (const [kind, input] of [
     [
       "builder",

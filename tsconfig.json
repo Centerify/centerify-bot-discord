@@ -14,5 +14,5 @@
     "outDir": "dist"
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dashboard", "deploy/sites", "sites", "dist", ".cache"]
+  "exclude": ["node_modules", "dist", ".cache"]
 }

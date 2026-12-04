@@ -4,6 +4,7 @@ export { CustomCommand } from "./commands/custom.js";
 export { openCustomCommandSettings } from "./settings.js";
 export { registeredCommandNames, isBuiltInCommand } from "./reservedNames.js";
 export { validateGuildReferences } from "./CustomCommandGuildValidator.js";
+export { ComponentActionExecutor } from "./ComponentActionExecutor.js";
 export * from "./runtime.js";
 export * from "./legacyService.js";
 import {

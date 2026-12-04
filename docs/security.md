@@ -80,11 +80,7 @@ restricted to trusted operators and reviewed inputs.
 ## Container boundaries
 
 The Compose bot runs as a non-root user with a read-only root filesystem,
-dropped capabilities, and no privilege escalation. Installed plugin code is
-mounted read-only; plugin registry/data are writable persistent storage. The
-optional offline tools service can change both plugin volumes. Plugins execute
-trusted JavaScript in the bot process, so these controls do not sandbox a
-malicious package or protect secrets from it.
+dropped capabilities, and no privilege escalation.
 
 PostgreSQL is on an internal network with no published port. The bot and
 migration job use a database-owning login without PostgreSQL superuser powers;
@@ -110,11 +106,3 @@ concurrently by a server administrator can race a permission check, and unknown
 vulnerabilities, malicious privileged administrators and infrastructure failures
 remain operational risks. Report suspected vulnerabilities through
 [SECURITY.md](../SECURITY.md).
-
-# Dashboard boundary
-
-See [dashboard security](dashboard-security.md) for Discord OAuth, guild capabilities,
-same-origin mutations, signed internal requests, operation deduplication, audit and
-authenticated event recovery. Do not expose the internal bridge or install plugin
-code by default. Package changes require trusted operators; guild ownership alone
-does not grant host-level code installation rights.

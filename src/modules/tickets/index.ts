@@ -1,5 +1,6 @@
 import { serviceToken, type CenterifyModule } from "../../core/index.js";
 
+export { parseTicketTopic, ticketTopic } from "./domain/records.js";
 export const ticketLocksToken = serviceToken<Set<string>>("tickets.locks");
 export function createTicketsModule(): CenterifyModule {
   return {

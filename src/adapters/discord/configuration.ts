@@ -62,7 +62,7 @@ export function configuredRegistry(
               return builder;
             }, registration);
           } else if ("toJSON" in build) {
-            // Use the registry's builder, including when a plugin bundles another builder version.
+            // Use the registry's builder for compatible command registration.
             target.registerChatInputCommand((builder) => {
               builder.toJSON = () => ({ ...build.toJSON(), ...patch });
               return builder;

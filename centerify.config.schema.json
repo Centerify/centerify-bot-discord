@@ -107,14 +107,8 @@
         "format": { "type": "string", "enum": ["json", "pretty"] }
       },
       "additionalProperties": false
-    },
-    "plugins": {
-      "default": {},
-      "type": "object",
-      "properties": { "stateDirectory": { "type": "string", "minLength": 1 } },
-      "additionalProperties": false
     }
   },
-  "required": ["bot", "commands", "modules", "startup", "logging", "plugins"],
+  "required": ["bot", "commands", "modules", "startup", "logging"],
   "additionalProperties": false
 }

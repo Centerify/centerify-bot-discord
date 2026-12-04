@@ -58,7 +58,6 @@ export const configurationSchema = z.strictObject({
       format: logFormatSchema.optional(),
     })
     .default({}),
-  plugins: z.strictObject({ stateDirectory: z.string().min(1).optional() }).default({}),
 });
 
 export type CenterifyConfiguration = z.infer<typeof configurationSchema>;

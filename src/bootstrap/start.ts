@@ -12,11 +12,10 @@ import { installDiscordModules } from "../adapters/discord/modules.js";
 import { createApplication } from "./application.js";
 import { db } from "../adapters/prisma/client.js";
 import { logger } from "../adapters/logging/pino.js";
-import { defaultPluginManager, loadInstalledPlugins } from "./plugins.js";
 import { applyBotIdentity, configuredPresence } from "../adapters/discord/configuration.js";
 import { Events } from "discord.js";
 import { startHealthServer } from "./health.js";
-import { createDashboardModule } from "../dashboard/module.js";
+import { createWorkflowsModule } from "../modules/workflows/module.js";
 
 export async function startBot(config: EnvironmentConfiguration = parseEnvironment()) {
   if (config.customization.startup.enabled === false)
@@ -26,8 +25,6 @@ export async function startBot(config: EnvironmentConfiguration = parseEnvironme
   ApplicationCommandRegistries.setBulkOverwriteRetries(
     config.customization.startup.commandRegistrationRetries ?? null,
   );
-  const pluginManager = defaultPluginManager(config.pluginStateDirectory);
-  const installedPlugins = await loadInstalledPlugins(pluginManager);
   const transport = createInteractionTransport(logger);
   const client = new SapphireClient({
     ...gatewayOptions,
@@ -37,16 +34,14 @@ export async function startBot(config: EnvironmentConfiguration = parseEnvironme
     logger: { level: LogLevel.Info },
     presence: configuredPresence(config.customization.bot),
   });
+  const modules = config.modules;
   const application = createApplication({
-    modules: config.modules,
+    modules: {
+      ...modules,
+      workflows: modules.workflows ?? { enabled: config.customization.commands.flow !== undefined },
+    },
     bot: config.customization.bot,
-    pluginManager,
-    additionalModules: [
-      ...installedPlugins,
-      ...(process.env.CENTERIFY_DASHBOARD_BRIDGE_SECRET
-        ? [createDashboardModule(client, () => application, config)]
-        : []),
-    ],
+    additionalModules: [createWorkflowsModule(client, () => application)],
   });
   let removeAdapters: (() => Promise<void>) | undefined;
   let stopping: Promise<void> | undefined;

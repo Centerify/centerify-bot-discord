@@ -7,15 +7,6 @@ dist/
 backups/
 .cache/
 .centerify/
-artifacts/plugin-installer/
 plugins/installed/
-dashboard/.next/
-dashboard/node_modules/
-dashboard/*.tsbuildinfo
-dashboard/.env.local
-!dashboard/.env.example
-artifacts/dashboard-*.png
 
-# Generated Sites cloud-build sources and local package cache
-.sites-build/
-.pnpm-store/
+.orchestrate/

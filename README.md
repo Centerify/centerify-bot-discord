@@ -1,7 +1,6 @@
 # Centerify
 
 [![CI](https://github.com/Centerify/centerify-bot-discord/actions/workflows/ci.yml/badge.svg)](https://github.com/Centerify/centerify-bot-discord/actions/workflows/ci.yml)
-[![Plugin installer](https://github.com/Centerify/centerify-bot-discord/actions/workflows/plugin-installer.yml/badge.svg)](https://github.com/Centerify/centerify-bot-discord/actions/workflows/plugin-installer.yml)
 
 A modular Discord bot for server management, moderation, support tickets, XP,
 and custom commands. Built with TypeScript, Discord.js, Sapphire, PostgreSQL,
@@ -15,23 +14,9 @@ and Prisma 8 / Prisma Next.
 - Private support tickets with persistent panels and retained channel history.
 - Message, reaction, and daily XP with local, global, or selected-server leaderboards.
 - Custom message commands, interactive responses, and member join/leave rules.
-- Optional trusted plugins, a native terminal marketplace, and Better Ticket.
+- Execution of existing published workflows with `/flow` and member-join triggers.
 - Configurable identity, presence, commands, logging, and module selection.
 - Production containers with database migrations, readiness checks, and graceful shutdown.
-- An optional Next.js dashboard with Discord sign-in, live views, safe workflow building,
-  and explicitly installed plugins. No plugins are installed or activated by default.
-
-## Web dashboard
-
-See the [dashboard guide](docs/dashboard.md) for OAuth setup, demo mode, permissions,
-feature coverage, workflow building and validation. Install its dependencies with
-`npm ci --prefix dashboard`, then use `npm run dashboard:dev` or
-`npm run dashboard:build` / `npm run dashboard:start`. The root launcher preserves
-the existing `--config` and `--env-file` options.
-
-The [optional deployment override](docs/dashboard-deployment.md) adds the web service
-without changing bot-only startup. Plugins remain available catalog packages until
-an operator installs them and a server administrator enables their features.
 
 ## Quick start with Docker Compose
 
@@ -57,9 +42,9 @@ docker compose --env-file .env.compose logs --tail 100 bot
 ```
 
 Compose starts PostgreSQL, applies the committed migrations in a separate job,
-then starts one bot process. Database and plugin data persist in Docker volumes.
+then starts one bot process. Database data persists in a Docker volume.
 No host ports are published. See the [deployment guide](docs/deployment.md) for
-upgrades, backups, restoration, plugin administration, and troubleshooting.
+upgrades, backups, restoration, and troubleshooting.
 
 ## Discord setup
 
@@ -116,19 +101,17 @@ not test command execution or publish commands.
 
 Start with the [documentation index](docs/README.md).
 
-| Guide                                            | Contents                                                        |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| [Deployment](docs/deployment.md)                 | Compose, releases, monitoring, backup, and recovery             |
-| [Configuration](docs/configuration.md)           | Environment, JSON settings, modules, and development            |
-| [Server settings](docs/server-settings.md)       | Verification, warnings, command access, and XP                  |
-| [Management](docs/management.md)                 | Server, channel, role, and built-in ticket commands             |
-| [Custom commands](docs/custom-commands.md)       | Templates, permissions, sharing, and import/export              |
-| [Plugins](docs/plugins.md)                       | Native marketplace, container administration, and package trust |
-| [Better Ticket](plugins/better-ticket/README.md) | Optional support workflow and retention limits                  |
-| [Architecture](docs/architecture.md)             | Module boundaries, composition, and lifecycle                   |
-| [Creating a module](docs/creating-a-module.md)   | Extension example and test workflow                             |
-| [Database](prisma-next.md)                       | Prisma contract and migration workflow                          |
-| [Security](docs/security.md)                     | Authorization, dependency checks, and operating limits          |
+| Guide                                          | Contents                                               |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| [Deployment](docs/deployment.md)               | Compose, releases, monitoring, backup, and recovery    |
+| [Configuration](docs/configuration.md)         | Environment, JSON settings, modules, and development   |
+| [Server settings](docs/server-settings.md)     | Verification, warnings, command access, and XP         |
+| [Management](docs/management.md)               | Server, channel, role, and built-in ticket commands    |
+| [Custom commands](docs/custom-commands.md)     | Templates, permissions, sharing, and import/export     |
+| [Architecture](docs/architecture.md)           | Module boundaries, composition, and lifecycle          |
+| [Creating a module](docs/creating-a-module.md) | Extension example and test workflow                    |
+| [Database](prisma-next.md)                     | Prisma contract and migration workflow                 |
+| [Security](docs/security.md)                   | Authorization, dependency checks, and operating limits |
 
 ## Contributing and support
 

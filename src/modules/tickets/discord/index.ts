@@ -2,6 +2,7 @@ import { discordEvent, type DiscordModule } from "../../../adapters/discord/modu
 import { TicketCommand } from "./commands/ticket.js";
 import { OPEN_TICKET_BUTTON, runTicket } from "./runtime.js";
 
+export { ticketOverwrites } from "./runtime.js";
 export { TicketCommand };
 export const discordModule: DiscordModule = {
   commands: { ticket: TicketCommand },
